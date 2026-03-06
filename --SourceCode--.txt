@@ -1,0 +1,247 @@
+==========================================================================================
+-- PREPROSSSING --
+-----------------
+%Resize the image by one Folder
+% Specify the folder containing the images
+%inputFolder = 'CICADA';
+inputFolder = 'SNAILTest';
+
+% Specify the output folder for resized images
+outputFolder = 'SNAILTestNew';
+
+% Create the output folder if it doesn't exist
+if ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+
+% Get a list of all format files in the input folder
+%imageFiles = dir(fullfile(inputFolder, '*.jpeg'));
+imageFiles = dir(fullfile(inputFolder, '*.png'));
+%imageFiles = dir(fullfile(inputFolder, '*.jpg'));
+
+% Loop through each image in the folder
+for i = 1:length(imageFiles)
+    % Read the image
+    filename = fullfile(inputFolder, imageFiles(i).name);
+    img = imread(filename);
+    
+
+    % Resize the grayscale image
+    imgResized = imresize(img, [600, 600], 'bicubic');
+    
+    % Create the output filename
+    [~, name, ext] = fileparts(imageFiles(i).name);
+    outputFilename = fullfile(outputFolder, [name, 'New', ext]);
+    
+    % Write the resized image to the output folder
+    imwrite(imgResized, outputFilename);
+end
+
+disp('Resizing complete.');
+==========================================================================================
+-- ENCHANCEMENT --
+-----------------
+%Enchancement by one Folder
+
+% Specify the folder containing the images
+%inputFolder = 'CICADANew';
+%inputFolder = 'SNAILNew';
+inputFolder = 'BeesNew';
+
+% Specify the output folder for enhancement images
+%outputFolder = 'CICADAEnch';
+%outputFolder = 'SNAILEnch';
+outputFolder = 'BeesEnch';
+
+% Create the output folder if it doesn't exist
+if ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+
+% Get a list of all JPG files in the input folder
+imageFiles = dir(fullfile(inputFolder, '*.jpg'));
+%imageFiles = dir(fullfile(inputFolder, '*.png'));
+%imageFiles = dir(fullfile(inputFolder, '*.jpeg'));
+
+% Loop through each image in the folder
+for i = 1:length(imageFiles)
+    % Read the image
+    filename = fullfile(inputFolder, imageFiles(i).name);
+    img = imread(filename);
+    
+
+  % Apply noise reduction (Non-Local Means Denoising) with fine-tuned parameters
+    img_denoised = img;
+    img_denoised(:,:,1) = imnlmfilt(img(:,:,1), 'DegreeOfSmoothing', 0.75);
+    img_denoised(:,:,2) = imnlmfilt(img(:,:,2), 'DegreeOfSmoothing', 0.75);
+    img_denoised(:,:,3) = imnlmfilt(img(:,:,3), 'DegreeOfSmoothing', 0.75);
+    
+    % Apply smoothing (Gaussian filter) with reduced amount of smoothing
+    img_smoothed = imgaussfilt(img_denoised, 0.5);
+    
+    % Perform adaptive histogram equalization on each channel with custom parameters
+    img_eq = img_smoothed;
+    img_eq(:,:,1) = adapthisteq(img_smoothed(:,:,1), 'ClipLimit', 0.02, 'Distribution', 'rayleigh');
+    img_eq(:,:,2) = adapthisteq(img_smoothed(:,:,2), 'ClipLimit', 0.02, 'Distribution', 'rayleigh');
+    img_eq(:,:,3) = adapthisteq(img_smoothed(:,:,3), 'ClipLimit', 0.02, 'Distribution', 'rayleigh');
+    
+    % Apply sharpening with adjusted parameters
+    img_sharpened = img_eq;
+    img_sharpened(:,:,1) = imsharpen(img_eq(:,:,1), 'Radius', 1, 'Amount', 1.5, 'Threshold', 0.1);
+    img_sharpened(:,:,2) = imsharpen(img_eq(:,:,2), 'Radius', 1, 'Amount', 1.5, 'Threshold', 0.1);
+    img_sharpened(:,:,3) = imsharpen(img_eq(:,:,3), 'Radius', 1, 'Amount', 1.5, 'Threshold', 0.1);
+    
+    % Adjust brightness and contrast to make the image appear more natural
+    img_final = img_sharpened;
+    img_final(:,:,1) = imadjust(img_sharpened(:,:,1), [0.1 0.9], []);
+    img_final(:,:,2) = imadjust(img_sharpened(:,:,2), [0.1 0.9], []);
+    img_final(:,:,3) = imadjust(img_sharpened(:,:,3), [0.1 0.9], []);
+    
+    % Create the output filename
+    [~, name, ext] = fileparts(imageFiles(i).name);
+    outputFilename = fullfile(outputFolder, [name, 'Ench', ext]);
+    
+    % Write the enchance image to the output folder
+   imwrite(img_final, outputFilename);
+end
+
+disp('Enchanment Complete.');
+==========================================================================================
+-- SEGMENTATION --
+-----------------
+%Segmentation by one Folder
+
+% Specify the folder containing the images
+%inputFolder = 'SNAILEnch';
+%inputFolder = 'CICADAEnch';
+inputFolder = 'BeesEnch';
+
+% Specify the output folder for segmentation images
+%outputFolder = 'SNAILSegment';
+%outputFolder = 'CICADASegment';
+outputFolder = 'BeesEnchSegment';
+
+% Create the output folder if it doesn't exist
+if ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+
+% Get a list of all JPG files in the input folder
+imageFiles = dir(fullfile(inputFolder, '*.jpg'));
+%imageFiles = dir(fullfile(inputFolder, '*.png'));
+%imageFiles = dir(fullfile(inputFolder, '*.jpeg'));
+
+% Loop through each image in the folder
+for i = 1:length(imageFiles)
+    % Read the image
+    filename = fullfile(inputFolder, imageFiles(i).name);
+    img = imread(filename);
+
+% Convert the image to grayscale
+    img_gray = rgb2gray(img);
+    
+    % Apply noise reduction (Non-Local Means Denoising)
+    img_denoised = imnlmfilt(img_gray, 'DegreeOfSmoothing', 0.75);
+    
+    % Apply smoothing (Gaussian filter)
+    img_smoothed = imgaussfilt(img_denoised, 0.5);
+    
+    % Perform segmentation using Otsu's thresholding
+    threshold = graythresh(img_smoothed);
+    segmented_img = imbinarize(img_smoothed, threshold);
+
+    % Create the output filename
+    [~, name, ext] = fileparts(imageFiles(i).name);
+    outputFilename = fullfile(outputFolder, [name, 'Segment', ext]);
+    
+    % Write the resized image to the output folder
+   imwrite(segmented_img, outputFilename);
+end
+
+disp('Segmentation Complete.');
+==========================================================================================
+-- TRAINING --
+-----------------
+%connect to the data
+imds = imageDatastore('InsectSegment','IncludeSubfolders',true,'LabelSource','foldernames');
+
+% Set the folder path
+
+labelCount = countEachLabel(imds);
+img = readimage(imds,1);
+size(img)
+
+numTrainFiles = 40;
+[imdsTrain,imdsValidation] = splitEachLabel(imds,numTrainFiles,'randomize');
+
+layers = [
+imageInputLayer([600 600 1])
+
+
+% 1ST layer
+convolution2dLayer(3,8,'Padding','same') 
+batchNormalizationLayer
+reluLayer
+
+maxPooling2dLayer(3,'Stride',1)
+
+% 2ND layer
+convolution2dLayer(3,16,'Padding','same') 
+batchNormalizationLayer
+reluLayer
+
+maxPooling2dLayer(2,'Stride',2)
+
+% 3RD layer
+convolution2dLayer(3,32,'Padding','same') 
+batchNormalizationLayer
+reluLayer
+
+maxPooling2dLayer(3,'Stride',3)
+
+fullyConnectedLayer(2) 
+softmaxLayer 
+classificationLayer];
+
+options = trainingOptions('sgdm', ...
+'InitialLearnRate',0.0001, ...
+'MaxEpochs',10, ...
+'Shuffle','every-epoch', ...
+'ValidationData',imdsValidation, ...
+'ValidationFrequency',30, ...
+'Verbose',false, ...
+'Plots','training-progress');
+
+net = trainNetwork(imdsTrain,layers,options);
+==========================================================================================
+-- TESTING --
+-----------------
+inputSize = net.Layers(1).InputSize;
+
+I = imread('.png');
+figure
+imshow(I)
+
+I = imresize(I,inputSize(1:2));
+
+size(I)
+
+[label,scores] = classify(net,I);
+label;
+
+figure
+imshow(I)
+classNames = net.Layers(end).ClassNames;
+title(string(label) + ", " + num2str(100*scores(classNames == label), 3) + "%");
+
+[~,idx] = sort(scores, 'descend');
+idx = idx(2:-1:1);
+classNamesTop = net.Layers(end).ClassNames(idx);
+scoresTop = scores(idx);
+
+figure
+barh(scoresTop)
+xlim([0,1])
+title('Top 2 Predictions')
+xlabel('Probability')
+yticklabels(classNamesTop)

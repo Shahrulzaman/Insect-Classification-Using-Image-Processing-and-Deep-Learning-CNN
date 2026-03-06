@@ -1,0 +1,16 @@
+# MATLAB
+*.asv
+*.m~
+*.mex*
+*.mlappinstall
+*.mltbx
+slprj/
+*.autosave
+
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Video file (too large for GitHub)
+*.mp4
