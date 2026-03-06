@@ -1,4 +1,4 @@
-# 🦗 Insect Classification Using Image Processing and Deep Learning (CNN)
+# INSECT CLASSIFICATION USING IMAGE PROCESSING AND DEEP LEARNING (CNN)
 
 A MATLAB-based image processing and deep learning project that classifies insects (**Cicada** vs **Snail**) using a custom Convolutional Neural Network (CNN).
 
